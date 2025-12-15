@@ -1,0 +1,25 @@
+﻿
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.14.36518.9
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Unified Checkout DotNet", "Unified Checkout DotNet.csproj", "{DD2A8F2D-D0EE-4E77-8F40-3645135914EB}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{DD2A8F2D-D0EE-4E77-8F40-3645135914EB}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{DD2A8F2D-D0EE-4E77-8F40-3645135914EB}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{DD2A8F2D-D0EE-4E77-8F40-3645135914EB}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{DD2A8F2D-D0EE-4E77-8F40-3645135914EB}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(ExtensibilityGlobals) = postSolution
+		SolutionGuid = {46A3F08D-177A-4AF3-B62B-655381272079}
+	EndGlobalSection
+EndGlobal

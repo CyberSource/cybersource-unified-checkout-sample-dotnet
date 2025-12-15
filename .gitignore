@@ -1,0 +1,79 @@
+# Visual Studio
+.vs/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+
+# Build outputs
+bin/
+obj/
+publish/
+
+# Rider
+.idea/
+
+# NuGet
+*.nupkg
+# The packages folder can be ignored because of PackageReference restore
+**/packages/
+# Local NuGet / build artifacts
+.nuget/
+artifacts/
+
+# Ensure packages directories (any depth) are ignored
+packages/
+**/packages/**
+
+# Optional: ignore libman / client-side libs if you don't want them in git
+# (uncomment if you prefer not to track vendor libraries under wwwroot/lib)
+# wwwroot/lib/
+
+# Visual Studio Code
+.vscode/
+
+# ASP.NET Core / .NET
+appsettings*.json
+*.db
+*.sqlite
+*.log
+
+# Generated files
+Generated\/
+
+# Dotnet publish
+wwwroot/dist/
+wwwroot/lib/bootstrap/dist/
+# If you use libman, you may choose to keep or ignore wwwroot/lib
+# node_modules (if present)
+node_modules/
+
+# Rider / ReSharper
+_ReSharper*/
+*.DotSettings.user
+
+# Test result files
+TestResults/
+*.trx
+
+# Temporary files
+*.tmp
+*.temp
+
+# Editor backup files
+*~
+*.bak
+*.orig
+
+# Certificates, secrets
+*.pfx
+secrets.json
+
+# JetBrains Rider caches
+.idea/
+
+# macOS
+.DS_Store
+
+# Windows thumbnail cache
+Thumbs.db

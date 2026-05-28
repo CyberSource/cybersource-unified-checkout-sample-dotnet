@@ -92,14 +92,10 @@
             margin-left: 1em;
         }
 
-        #buttonPaymentListContainer {
+        #payment-buttons {
             display: flex;
             flex-direction: column;
         }
-
-            #buttonPaymentListContainer > .btn:not(:last-child) {
-                margin-bottom: 0.5em;
-            }
 
         pre {
             display: block;
@@ -208,16 +204,8 @@
                         <hr />
                         <h4>Order Total<span class="pull-right">$ 21.00</span></h4>
                         <hr />
-                        <div id="buttonPaymentListContainer">
-                            <button type="button" id="checkoutEmbedded" class="btn btn-lg btn-block btn-primary"
-                                    disabled="disabled">
-                                Loading...
-                            </button>
-                            <button type="button" id="checkoutSidebar" class="btn btn-lg btn-block btn-primary"
-                                    disabled="disabled">
-                                Loading...
-                            </button>
-                        </div>
+                        <!-- CyberSource SDK renders payment buttons here via mount() -->
+                        <div id="payment-buttons"></div>
                     </div>
                 </div>
             </div>
@@ -226,57 +214,92 @@
     <form id="authForm" action="/completePaymentResponse" method="post">
         <input type="hidden" id="response" name="response" />
     </form>
-    <input type="hidden" id="captureContext" value="@ViewBag.CaptureContext" />
 
     <script>
-        const clientLibrary = '@ViewBag.ScriptUrl';
+        // ============================================================
+        // STEP 3 — DYNAMIC LOADING OF THE CYBERSOURCE JS LIBRARY
+        // ============================================================
+        // The clientLibrary URL and clientLibraryIntegrity SRI hash were
+        // extracted from the session JWT by the server (HomeController.cs)
+        // and injected into the page here via ViewBag.
+        //
+        // These values MUST come from the JWT and must never be hardcoded.
+        // CyberSource rotates the versioned library URL periodically, and
+        // using the JWT-provided URL guarantees the correct version is always
+        // loaded for the active session.
+        // ============================================================
+        const clientLibrary          = '@ViewBag.ScriptUrl';
         const clientLibraryIntegrity = '@ViewBag.ScriptIntegrity';
-        const captureContext = '@ViewBag.Jwt';
+        const sessionJWT             = '@ViewBag.SessionJwt';
 
-        const script = document.createElement('script');
-        script.type = 'text/javascript';
-        script.async = true;
-        script.onload = async function() {
-            // Invoke the Flex SDK once the scripts are loaded asynchronously
-          try {
-            await flexSetup();
-          } catch(error) {
-            console.error(error);
-          }
-        }
-        //url extracted from the JWT
-        script.src = clientLibrary;
-        //integrity extracted from the JWT
-        script.integrity = clientLibraryIntegrity;
-        script.crossOrigin = "anonymous";
-
+        // Dynamically create and append the <script> tag for SecureAcceptance.js.
+        // Loading it this way (rather than a static <script src="..."> in the HTML)
+        // lets us set the integrity and crossOrigin attributes from the JWT values
+        // above, which vary per session.
+        //
+        // The 'integrity' attribute enables Subresource Integrity (SRI) checking:
+        // the browser computes a hash of the downloaded file and compares it to
+        // clientLibraryIntegrity before executing the script. This ensures the
+        // file has not been tampered with even if the CDN were compromised.
+        const script       = document.createElement('script');
+        script.type        = 'text/javascript';
+        script.async       = true;
+        script.src         = clientLibrary;
+        script.integrity   = clientLibraryIntegrity;
+        script.crossOrigin = 'anonymous';  // Required for SRI to work cross-origin
+        script.onload      = async function () {
+            // Once SecureAcceptance.js is loaded and verified, initialize the
+            // payment widget. Any error here (invalid JWT, mismatched origin,
+            // etc.) is caught and logged to the browser console.
+            try {
+                await checkout();
+            } catch (error) {
+                console.error(error);
+            }
+        };
         document.head.appendChild(script);
 
-        async function flexSetup() {
-          const authForm = document.getElementById("authForm");
-          const response = document.getElementById("response");
-         
-          
-         // const cc = document.getElementById("captureContext").value;
-          const showArgs = {
-            containers: {
-              paymentSelection: "#buttonPaymentListContainer"
+        async function checkout() {
+            const authForm = document.getElementById('authForm');
+            const response = document.getElementById('response');
+
+            let client;
+            let checkoutInstance;
+            try {
+                // Initialize the v1 Unified Checkout client using the session JWT.
+                // VAS.UnifiedCheckout validates the JWT signature during initialization,
+                // ensuring the capture context was issued by CyberSource and has not expired.
+                client = await VAS.UnifiedCheckout(sessionJWT);
+
+                // Create a checkout instance.
+                // autoProcessing: false — mount() returns a transient token; complete()
+                //                        must be called explicitly to finalize the payment.
+                // autoProcessing: true  — mount() handles the full flow and returns the
+                //                        final payment result JWT directly.
+                checkoutInstance = await client.createCheckout({ autoProcessing: false });
+
+                // mount() renders the CyberSource payment buttons into the #payment-buttons
+                // container div. The shopper selects a payment method and completes any
+                // required data entry (card number, billing address, etc.) inside the widget.
+                // Returns a short-lived transient token once the shopper confirms.
+                const token = await checkoutInstance.mount('#payment-buttons');
+
+                // complete() submits the transient token to CyberSource and returns the
+                // final payment result as a signed JWT. This JWT is then posted to the
+                // server at /completePaymentResponse for processing and display.
+                const completeResponse = await checkoutInstance.complete(token);
+
+                response.value = completeResponse;
+                authForm.submit();
+            } catch (error) {
+                console.error('Checkout error: ' + error);
+            } finally {
+                // Always destroy the checkout and client instances to release
+                // SDK resources and clear any sensitive data from memory.
+                if (checkoutInstance) checkoutInstance.destroy();
+                if (client)          client.destroy();
             }
-          };
-          const sidebar = true;
-          try {
-            const accept = await Accept(captureContext);
-            const up = await accept.unifiedPayments(sidebar);
-            const tt = await up.show(showArgs);
-            const completeResponse = await up.complete(tt);
-            response.value = completeResponse;
-            authForm.submit();
-            console.log(completeResponse);
-          }
-          catch (error) {
-            console.error("something went wrong: " + error);
-          }
-          };
+        }
     </script>
 </body>
 </html>
